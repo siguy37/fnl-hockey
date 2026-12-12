@@ -208,6 +208,7 @@ function cleanNotes(notes){
     out.push(t.charAt(0).toUpperCase()+t.slice(1));
   });
   if (!out.some(t=>/cost per player/i.test(t))) out.unshift("Approximate cost per player: $160");
+  out.splice(1,0,"Small round-robin tournament style each night");
   return out;
 }
 function renderSchedule(nights, notes){
