@@ -26,6 +26,8 @@ const AVAIL_FIRST_WEEK_COL = 4; // column D
 /* ------------------------------------------------------------------ */
 
 function onOpen() {
+  // Keep the older "FNL Weekly Team Generator" menu working if it's in this project.
+  try { if (typeof onOpenTeamGenerator_ === 'function') onOpenTeamGenerator_(); } catch (e) {}
   SpreadsheetApp.getUi().createMenu('FNL Hockey')
     .addItem('Set up / repair the site', 'setup')
     .addItem('Send availability reminders now', 'sendRemindersFromMenu')
