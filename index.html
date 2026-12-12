@@ -198,13 +198,25 @@ async function post(body){
 }
 function banner(t,cls){ $("banner").innerHTML = t ? `<div class="msg ${cls||""}">${t}</div>` : ""; }
 
+// Website wording for the notes box on the Schedule tab (the sheet itself is left as is).
+function cleanNotes(notes){
+  const out = [];
+  (notes||[]).forEach(t=>{
+    if (/^rules:?$/i.test(t) || /cost per night|total for \d+ weeks/i.test(t)) return;
+    if (/cost per player/i.test(t)) t = "Approximate cost per player: $160";
+    t = t.replace(/unsportsmen like/i,"unsportsmanlike").replace(/\s{2,}/g," ").replace(/\(\s*8 max\s*\)/i,"(8 max)");
+    out.push(t.charAt(0).toUpperCase()+t.slice(1));
+  });
+  if (!out.some(t=>/cost per player/i.test(t))) out.unshift("Approximate cost per player: $160");
+  return out;
+}
 function renderSchedule(nights, notes){
   const next = nights.find(n=>!n.off && pd(n.date)>=today);
   $("sched").innerHTML = nights.map(n=>{
     const past = pd(n.date) < today, isNext = next && n===next;
     return `<div class="night ${n.off?"off":""} ${past?"past":""} ${isNext?"next":""}"><small>${n.off?"Off week":"Week "+esc(n.num)}</small><b>${esc(fmt(n.date,{weekday:"short",month:"short",day:"numeric"}))}</b>${n.off?"No games":"6–9 pm"}</div>`;
   }).join("");
-  $("notes").innerHTML = (notes||[]).filter(t=>!/^rules:?$/i.test(t)).map(t=>`<li>${esc(t)}</li>`).join("");
+  $("notes").innerHTML = cleanNotes(notes).map(t=>`<li>${esc(t)}</li>`).join("");
   if (next){
     $("nextDate").textContent = fmt(next.date,{weekday:"long",month:"long",day:"numeric"});
     const days = Math.round((pd(next.date)-today)/864e5);
