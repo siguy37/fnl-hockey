@@ -43,7 +43,7 @@ input,select,textarea{font:16px Inter,system-ui,sans-serif}
       <p id="tag">Friday nights, 6–9 pm. New 4-on-4 teams every week, mixed up evenly. Play as little or as much as you like.</p>
       <a class="cta" id="ctaBtn" href="#signup">Sign up a player</a>
     </div>
-    <div class="next" id="nextCard"><small>Next game night</small><b id="nextDate">—</b><span id="nextSub"></span></div>
+    <div class="next" id="nextCard"><small>Next game night</small><b id="nextDate">—</b><span id="nextSub"></span><a href="#where" style="display:block;margin-top:6px;font-size:14px;font-weight:600">Midwest Sport Hockey · Ballwin</a></div>
   </div>
 </header>
 
@@ -97,6 +97,25 @@ main{padding:26px 0 60px}
     <p class="lead" id="tvSub"></p>
     <div class="teams" id="tvTeams"></div>
     <div class="games" id="tvGames"></div>
+  </section>
+
+  <!-- Location -->
+  <style>
+  .where{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+  .where h2{font-size:32px;margin-bottom:4px}
+  .where address{font-style:normal;font-size:18px;line-height:1.4}
+  .where address b{display:block;font:800 24px/1.1 "Saira Condensed",sans-serif;color:var(--navy)}
+  .dir{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:13px 18px;border-radius:10px;min-height:48px;white-space:nowrap}
+  @media(max-width:560px){.where{grid-template-columns:1fr}.dir{justify-content:center}}
+  </style>
+  <section class="panel where" id="where">
+    <div>
+      <h2>Where we play</h2>
+      <address><b>Midwest Sport Hockey</b>570 Weidman Road<br>Ballwin, MO 63011</address>
+    </div>
+    <a class="dir" href="https://www.google.com/maps/dir/?api=1&amp;destination=Midwest+Sport+Hockey%2C+570+Weidman+Road%2C+Ballwin%2C+MO+63011" target="_blank" rel="noopener">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      Get directions</a>
   </section>
 
   <!-- Schedule -->
