@@ -17,7 +17,7 @@ const CFG = {
 };
 
 // Contact / Signup columns (1-based)
-const C = { FIRST: 3, LAST: 4, POS: 5, BIRTH: 6, DAD_EMAIL: 7, MOM_EMAIL: 8, DAD_PHONE: 9, MOM_PHONE: 10, NOTES: 11, CODE: 12, SKILL: 13 };
+const C = { FIRST: 3, LAST: 4, POS: 5, BIRTH: 6, DAD_EMAIL: 7, MOM_EMAIL: 8, DAD_PHONE: 9, MOM_PHONE: 10, NOTES: 11, CODE: 12, SKILL: 13, STATUS: 14 };
 const CONTACT_HEADER_ROW = 2;
 const AVAIL_FIRST_WEEK_COL = 4; // column D
 
@@ -45,15 +45,17 @@ function setup() {
   const cs = sheet_('Contact / Signup');
   cs.getRange(CONTACT_HEADER_ROW, C.CODE).setValue('Link code');
   cs.getRange(CONTACT_HEADER_ROW, C.SKILL).setValue('Skill 1-5 (private)');
+  cs.getRange(CONTACT_HEADER_ROW, C.STATUS).setValue('Status (Regular / Sub / New)');
   const last = cs.getLastRow();
   if (last > CONTACT_HEADER_ROW) {
-    const rng = cs.getRange(CONTACT_HEADER_ROW + 1, 1, last - CONTACT_HEADER_ROW, C.SKILL);
+    const rng = cs.getRange(CONTACT_HEADER_ROW + 1, 1, last - CONTACT_HEADER_ROW, C.STATUS);
     const v = rng.getValues();
     v.forEach((r, i) => {
       const hasName = String(r[C.FIRST - 1]).trim() || String(r[C.LAST - 1]).trim();
       if (hasName && !String(r[C.CODE - 1]).trim()) {
         cs.getRange(CONTACT_HEADER_ROW + 1 + i, C.CODE).setValue(newCode_());
       }
+      if (hasName && !String(r[C.STATUS - 1]).trim()) cs.getRange(CONTACT_HEADER_ROW + 1 + i, C.STATUS).setValue('Regular');
     });
   }
 
@@ -122,6 +124,8 @@ function doPost(e) {
       case 'admin': return json_(adminData_());
       case 'adminSetAvail': return json_(setAvailByRow_(b.contactRow, b.week, b.value));
       case 'setSkill': return json_(setSkill_(b.contactRow, b.skill));
+      case 'setStatus': return json_(setStatus_(b.contactRow, b.status));
+      case 'askSubs': return json_(askSubs_(b.week, b.contactRows));
       case 'saveTeams': return json_(saveTeams_(b.week, b.teams, b.games));
       case 'remind': return json_(sendReminders(b.week));
     }
@@ -148,7 +152,7 @@ function playerData_(code) {
   const posted = postedTeams_();
   return {
     league: CFG.LEAGUE,
-    player: { first: p.first, last: p.last, goalie: p.goalie },
+    player: { first: p.first, last: p.last, goalie: p.goalie, status: p.status },
     weeks, avail: p.avail,
     nights: allNights_(), notes: scheduleNotes_(),
     teams: posted
@@ -175,7 +179,7 @@ function loadPlayers_() {
   const cs = sheet_('Contact / Signup');
   const last = cs.getLastRow();
   if (last <= CONTACT_HEADER_ROW) return [];
-  const v = cs.getRange(CONTACT_HEADER_ROW + 1, 1, last - CONTACT_HEADER_ROW, C.SKILL).getValues();
+  const v = cs.getRange(CONTACT_HEADER_ROW + 1, 1, last - CONTACT_HEADER_ROW, C.STATUS).getValues();
 
   const av = sheet_('Player Availability');
   const aRows = availRows_(av);
@@ -202,6 +206,7 @@ function loadPlayers_() {
       notes: clean_(r[C.NOTES - 1]),
       code: clean_(r[C.CODE - 1]),
       skill: Number(r[C.SKILL - 1]) || 3,
+      status: normStatus_(r[C.STATUS - 1]),
       availRow: a ? a.row : null,
       avail: a ? a.avail : weeks.map(() => '')
     });
@@ -243,6 +248,42 @@ function setSkill_(contactRow, skill) {
   return { ok: true, skill: s };
 }
 
+function setStatus_(contactRow, status) {
+  const s = normStatus_(status);
+  sheet_('Contact / Signup').getRange(Number(contactRow), C.STATUS).setValue(s);
+  return { ok: true, status: s };
+}
+
+// Email subs asking if they can play a given week. contactRows (optional) limits who is asked.
+function askSubs_(weekNum, contactRows) {
+  const weeks = gameWeeks_();
+  const wk = weeks.find(w => w.num === Number(weekNum));
+  if (!wk) return { error: 'Unknown week' };
+  const idx = weeks.indexOf(wk);
+  const only = Array.isArray(contactRows) && contactRows.length ? contactRows.map(Number) : null;
+  const subs = loadPlayers_().filter(p => p.status === 'Sub' && p.avail[idx] !== 'Out' && p.avail[idx] !== 'In' &&
+    (!only || only.indexOf(p.contactRow) >= 0));
+  const when = Utilities.formatDate(wk.dateObj, tz_(), 'EEEE, MMMM d');
+  let sent = 0; const noEmail = [];
+  subs.forEach(p => {
+    const to = [p.dadEmail, p.momEmail].filter(e => /@/.test(e));
+    if (!to.length || !p.code) { noEmail.push(p.first + ' ' + p.last); return; }
+    const link = CFG.SITE_URL + '?p=' + p.code;
+    try {
+      MailApp.sendEmail({
+        to: to.join(','),
+        subject: 'Can ' + p.first + ' sub in for roller hockey ' + Utilities.formatDate(wk.dateObj, tz_(), 'EEE M/d') + '?',
+        htmlBody:
+          '<p>Hi! We could use a few more players on <b>' + when + '</b> (6–9 pm). Can <b>' + esc_(p.first) + '</b> play?</p>' +
+          '<p><a href="' + link + '" style="display:inline-block;background:#0b3d91;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Mark In or Out</a></p>' +
+          '<p>No app or login needed.</p><p style="color:#666;font-size:13px">' + link + '</p>'
+      });
+      sent++;
+    } catch (x) { noEmail.push(p.first + ' ' + p.last); }
+  });
+  return { ok: true, sent, noEmail, message: 'Asked ' + sent + ' sub' + (sent === 1 ? '' : 's') + ' about Week ' + wk.num + '.' };
+}
+
 function signup_(b) {
   const first = clean_(b.first), last = clean_(b.last);
   if (!first || !last) return { error: 'Please enter the player\'s first and last name.' };
@@ -252,7 +293,7 @@ function signup_(b) {
 
   const cs = sheet_('Contact / Signup');
   const last_ = Math.max(cs.getLastRow(), CONTACT_HEADER_ROW + 1);
-  const v = cs.getRange(CONTACT_HEADER_ROW + 1, 1, last_ - CONTACT_HEADER_ROW, C.SKILL).getValues();
+  const v = cs.getRange(CONTACT_HEADER_ROW + 1, 1, last_ - CONTACT_HEADER_ROW, C.STATUS).getValues();
   let row = -1;
   for (let i = 0; i < v.length; i++) {
     const r = v[i];
@@ -263,10 +304,10 @@ function signup_(b) {
 
   const goalie = /goal/i.test(b.position || '');
   const code = newCode_();
-  cs.getRange(row, C.FIRST, 1, C.SKILL - C.FIRST + 1).setValues([[
+  cs.getRange(row, C.FIRST, 1, C.STATUS - C.FIRST + 1).setValues([[
     first, last, goalie ? 'Goalie' : 'Player ', clean_(b.birth),
     clean_(b.dadEmail), clean_(b.momEmail), clean_(b.dadPhone), clean_(b.momPhone),
-    clean_(b.notes), code, ''
+    clean_(b.notes), code, '', 'New'
   ]]);
   addAvailRow_(sheet_('Player Availability'), first, last, goalie);
 
@@ -275,7 +316,9 @@ function signup_(b) {
       first + ' ' + last + ' (' + (goalie ? 'Goalie' : 'Skater') + ', born ' + (clean_(b.birth) || '?') + ') signed up.\n' +
       'Parents: ' + [b.dadEmail, b.momEmail, b.dadPhone, b.momPhone].filter(Boolean).join(', ') + '\n' +
       (b.notes ? 'Notes: ' + b.notes + '\n' : '') +
-      'Their personal link: ' + CFG.SITE_URL + '?p=' + code);
+      'Their personal link: ' + CFG.SITE_URL + '?p=' + code + '\n\n' +
+      'Decide Regular or Sub on the admin page (Roster): ' + CFG.SITE_URL + 'admin.html\n' +
+      'Until you decide, they get no automatic reminders.');
   } catch (x) {}
   const emails = [clean_(b.dadEmail), clean_(b.momEmail)].filter(Boolean);
   if (emails.length) {
@@ -349,7 +392,8 @@ function sendReminders(weekNum) {
   if (!wk) return { error: 'Unknown week' };
   const idx = weeks.indexOf(wk);
   const players = loadPlayers_();
-  const missing = players.filter(p => !p.avail[idx]);
+  // Only regulars get automatic reminders. Subs are asked from the admin page when needed.
+  const missing = players.filter(p => p.status === 'Regular' && !p.avail[idx]);
   const when = Utilities.formatDate(wk.dateObj, tz_(), 'EEEE, MMMM d');
   let sent = 0;
   const noEmail = [];
@@ -374,6 +418,8 @@ function sendReminders(weekNum) {
   const summary =
     'Week ' + wk.num + ' (' + when + ')\n' +
     'In: ' + ins.filter(p => !p.goalie).length + ' skaters, ' + ins.filter(p => p.goalie).length + ' goalies\n' +
+    'Subs in: ' + ins.filter(p => p.status === 'Sub').length + '\n' +
+    (players.some(p => p.status === 'New') ? 'New sign-ups waiting for Regular/Sub decision: ' + players.filter(p => p.status === 'New').map(p => p.first + ' ' + p.last).join(', ') + '\n' : '') +
     'Reminded (' + sent + '): ' + missing.filter(p => noEmail.indexOf(p) < 0).map(p => p.first + ' ' + p.last).join(', ') + '\n' +
     (noEmail.length ? '\nNo email on file — text these families:\n' + noEmail.map(p => p.first + ' ' + p.last + ': ' + [p.dadPhone, p.momPhone].filter(Boolean).join(' / ')).join('\n') + '\n' : '') +
     '\nAdmin page: ' + CFG.SITE_URL + 'admin.html';
@@ -473,6 +519,11 @@ function toDate_(v) {
   if (v instanceof Date && !isNaN(v)) return v;
   const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   return m ? new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2])) : null;
+}
+
+function normStatus_(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return s.indexOf('sub') === 0 ? 'Sub' : s === 'new' || s === '' ? (s === '' ? 'Regular' : 'New') : 'Regular';
 }
 
 function normAvail_(v) {

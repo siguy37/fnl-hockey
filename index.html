@@ -196,6 +196,7 @@ function renderSchedule(nights, notes){
 function renderPlayer(d){
   const name = d.player.first;
   $("pvTitle").textContent = `${name}'s Fridays`;
+  if (d.player.status === "Sub") document.querySelector("#playerView .lead").innerHTML = `${esc(name)} is on the <b>sub list</b>. We'll email you when we need extra players, and you can tap <b>In</b> any week ${esc(name)} wants to play.`;
   document.title = `${name} · FNL Roller Hockey`;
   $("playerView").hidden = false;
   $("signup").hidden = true;
