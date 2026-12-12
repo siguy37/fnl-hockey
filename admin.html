@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FNL Hockey · Organizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#0b2a5b;--ink:#13213a;--sub:#5a6578;--ice:#f3f7fc;--line:#dbe3ee;--red:#d7263d;--in:#1c8a4a;--inbg:#e2f4e9;--out:#b3261e;--outbg:#fbe6e4;--none:#fff6d6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ice);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",Impact,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.wrap{max-width:1300px;margin:0 auto;padding:0 16px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;min-height:42px;font-weight:600;color:var(--ink)}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.55}
+.msg{padding:10px 14px;border-radius:10px;background:#fff7e0;border:1px solid #f2d27a;margin:12px 0}
+.msg.err{background:var(--outbg);border-color:#f0b4ae}.msg.ok{background:var(--inbg);border-color:#a9dcbd}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+header h1{font-size:32px}header h1 span{color:#ff5a6e}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#cfdaf0;border:1px solid #33507f;border-radius:9px;padding:8px 14px;min-height:42px;font-weight:700}
+nav button[aria-selected=true]{background:#fff;color:var(--navy)}
+.wkpick{display:flex;gap:8px;align-items:center;color:#cfdaf0;font-weight:600}
+.wkpick select{border-radius:9px;border:0;padding:8px 10px;min-height:42px}
+</style>
+<header>
+  <div class="wrap">
+    <h1>FNL <span>Organizer</span></h1>
+    <nav id="tabs" hidden>
+      <button data-t="avail" aria-selected="true">Availability</button>
+      <button data-t="teams">Build teams</button>
+      <button data-t="roster">Roster</button>
+      <button data-t="remind">Reminders</button>
+    </nav>
+    <label class="wkpick" id="wkWrap" hidden>Week <select id="wkSel"></select></label>
+  </div>
+</header>
+
+<main class="wrap" style="padding-top:18px;padding-bottom:60px">
+  <div id="banner"></div>
+
+  <style>
+  .login{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:12px}
+  .login input{border:1px solid #c7d2e1;border-radius:10px;padding:12px;font-size:18px;min-height:48px}
+  </style>
+  <form class="login" id="login">
+    <h2 style="font-size:30px">Organizer login</h2>
+    <p style="margin:0;color:var(--sub)">Enter the admin PIN you set in the sheet.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN">
+    <button class="btn pri" type="submit">Open</button>
+  </form>
+
+  <!-- Availability -->
+  <style>
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .kpi b{display:block;font:800 36px/1 "Saira Condensed",sans-serif}
+  .kpi span{color:var(--sub);font-weight:600;font-size:14px}
+  .kpi.warn b{color:var(--red)}
+  table.grid{border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:14px}
+  .grid th,.grid td{padding:6px 8px;border-bottom:1px solid #eef2f7;white-space:nowrap;text-align:center}
+  .grid th{position:sticky;top:0;background:#fff;font-size:12px;color:var(--sub)}
+  .grid td.n,.grid th.n{text-align:left;position:sticky;left:0;background:#fff;z-index:1}
+  .grid th.cur,.grid td.cur{box-shadow:inset 2px 0 var(--red),inset -2px 0 var(--red)}
+  .grid .sec td{background:var(--ice);font-weight:700;text-align:left;color:var(--navy)}
+  .cell{border:0;border-radius:6px;width:44px;min-height:30px;font-weight:700;font-size:12px}
+  .cell.In{background:var(--inbg);color:var(--in)}.cell.Out{background:var(--outbg);color:var(--out)}.cell.x{background:var(--none);color:#a07a00}
+  .grid tfoot td{font-weight:700;background:#f8fafd}
+  .legend{color:var(--sub);font-size:13px;margin:8px 0}
+  </style>
+  <section id="avail" hidden>
+    <div class="kpis" id="kpis"></div>
+    <p class="legend">Tap a cell to cycle In → Out → blank. Changes save to the sheet. Yellow = not answered yet.</p>
+    <div class="scroll"><table class="grid" id="grid"></table></div>
+  </section>
+
+  <!-- Teams -->
+  <style>
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .bar .sp{flex:1}
+  .tteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+  .tt{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tt h3{background:var(--navy);color:#fff;font-size:22px;padding:8px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .tt h3 small{font:600 12px Inter,sans-serif;color:#cfdaf0}
+  .tt input.nm{background:transparent;border:0;color:#fff;font:800 22px "Saira Condensed",sans-serif;width:100%}
+  .tt ul{list-style:none;margin:0;padding:6px 10px}
+  .tt li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #eef2f7}
+  .tt li.g{font-weight:700}
+  .tt li small{color:var(--sub)}
+  .tt select{border:1px solid var(--line);border-radius:7px;padding:4px;font-size:13px;max-width:120px}
+  .tgames{display:grid;gap:6px;margin-top:14px}
+  .tg{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .stats{color:var(--sub);font-size:14px}
+  </style>
+  <section id="teams" hidden>
+    <div class="bar">
+      <button class="btn pri" id="buildBtn">Build teams</button>
+      <button class="btn" id="shuffleBtn">Shuffle again</button>
+      <span class="stats" id="tStats"></span>
+      <span class="sp"></span>
+      <button class="btn red" id="saveBtn" disabled>Save &amp; post to families</button>
+    </div>
+    <div id="tNote"></div>
+    <div class="tteams" id="tTeams"></div>
+    <h3 style="font-size:24px;margin-top:18px" id="gHead" hidden>Game schedule</h3>
+    <div class="tgames" id="tGames"></div>
+  </section>
+
+  <!-- Roster -->
+  <style>
+  table.ros{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:14px}
+  .ros th,.ros td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left;vertical-align:top}
+  .ros th{font-size:12px;color:var(--sub)}
+  .ros select{border:1px solid var(--line);border-radius:7px;padding:4px}
+  .ros .mini{font-size:12px;padding:5px 8px;min-height:32px}
+  .tagg{display:inline-block;font-size:11px;font-weight:700;background:var(--navy);color:#fff;border-radius:5px;padding:1px 6px;margin-left:4px}
+  .search{border:1px solid #c7d2e1;border-radius:9px;padding:9px 12px;min-height:42px;width:min(100%,320px)}
+  @media(max-width:700px){.ros thead{display:none}.ros tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.ros td{border:0;padding:2px 8px}}
+  </style>
+  <section id="roster" hidden>
+    <div class="bar"><input class="search" id="q" placeholder="Search players or parents" aria-label="Search"><span class="stats" id="rStats"></span></div>
+    <div class="scroll"><table class="ros" id="ros"></table></div>
+  </section>
+
+  <!-- Reminders -->
+  <style>
+  .rem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .box h3{font-size:24px;margin-bottom:8px}
+  .box ul{margin:0;padding-left:18px}
+  @media(max-width:760px){.rem{grid-template-columns:1fr}}
+  </style>
+  <section id="remind" hidden>
+    <div class="rem">
+      <div class="box">
+        <h3 id="remHead">Still need an answer</h3>
+        <ul id="remList"></ul>
+        <p><button class="btn red" id="remBtn">Email these families now</button></p>
+        <div id="remOut"></div>
+      </div>
+      <div class="box">
+        <h3>Automatic reminders</h3>
+        <p>Every <b>Monday and Wednesday at 9 am</b> the sheet emails both parents of anyone who hasn't answered for the next game night, with their personal one-tap link. You get a summary email listing who was reminded and anyone with no email on file (to text).</p>
+        <p id="remRule" style="color:var(--sub)"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const API = window.FNL_API || "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pd = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const today = (()=>{const t=new Date();t.setHours(0,0,0,0);return t;})();
+const fmt = (s,o) => pd(s).toLocaleDateString("en-US",o||{month:"short",day:"numeric"});
+let PIN = ""; try{ PIN = sessionStorage.getItem("fnlpin")||""; }catch(e){}
+let D = null, wkIdx = 0, tab = "avail", draft = null;
+
+function banner(t,cls){ $("banner").innerHTML = t?`<div class="msg ${cls||""}">${t}</div>`:""; }
+async function post(body){
+  const r = await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,pin:PIN})});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+const nm = p => (p.first+" "+p.last).trim();
+const week = () => D.weeks[wkIdx];
+
+async function load(){
+  banner("Loading from the sheet…");
+  try{
+    D = await post({action:"admin"});
+    try{ sessionStorage.setItem("fnlpin",PIN); }catch(e){}
+    $("login").hidden = true; $("tabs").hidden = false; $("wkWrap").hidden = false;
+    const nx = D.weeks.findIndex(w=>pd(w.date)>=today);
+    wkIdx = nx<0 ? D.weeks.length-1 : nx;
+    $("wkSel").innerHTML = D.weeks.map((w,i)=>`<option value="${i}">Week ${w.num} · ${esc(fmt(w.date))}</option>`).join("");
+    $("wkSel").value = wkIdx;
+    banner(""); show(tab);
+  }catch(err){
+    PIN=""; try{sessionStorage.removeItem("fnlpin");}catch(e){}
+    $("login").hidden=false;
+    banner(err.message==="Wrong PIN"?"That PIN didn't work.":"Couldn't reach the sheet: "+esc(err.message),"err");
+  }
+}
+
+function show(t){
+  tab=t;
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
+  ["avail","teams","roster","remind"].forEach(s=>$(s).hidden = s!==t);
+  ({avail:drawAvail,teams:drawTeams,roster:drawRoster,remind:drawRemind})[t]();
+}
+
+/* ---------- Availability ---------- */
+function counts(i){
+  const P=D.players;
+  return {sk:P.filter(p=>!p.goalie&&p.avail[i]==="In").length, g:P.filter(p=>p.goalie&&p.avail[i]==="In").length,
+          out:P.filter(p=>p.avail[i]==="Out").length, none:P.filter(p=>!p.avail[i]).length};
+}
+function drawAvail(){
+  const c = counts(wkIdx), w = week();
+  $("kpis").innerHTML = `
+    <div class="kpi"><b>${c.sk}</b><span>skaters in · Week ${w.num}</span></div>
+    <div class="kpi ${c.g<2?"warn":""}"><b>${c.g}</b><span>goalies in</span></div>
+    <div class="kpi"><b>${c.out}</b><span>out</span></div>
+    <div class="kpi ${c.none?"warn":""}"><b>${c.none}</b><span>haven't answered</span></div>
+    <div class="kpi"><b>${Math.max(0,Math.min(4,Math.floor(c.sk/5)))}</b><span>teams possible (5+ skaters each)</span></div>`;
+  const head = `<thead><tr><th class="n">Player</th>${D.weeks.map((w,i)=>`<th class="${i===wkIdx?"cur":""}">W${w.num}<br>${esc(fmt(w.date,{month:"numeric",day:"numeric"}))}</th>`).join("")}</tr></thead>`;
+  const row = p => `<tr><td class="n">${esc(nm(p))}</td>${D.weeks.map((w,i)=>{const v=p.avail[i];return `<td class="${i===wkIdx?"cur":""}"><button class="cell ${v||"x"}" data-r="${p.contactRow}" data-i="${i}" aria-label="${esc(nm(p))} week ${w.num}">${v||"–"}</button></td>`}).join("")}</tr>`;
+  const sk = D.players.filter(p=>!p.goalie), gl = D.players.filter(p=>p.goalie);
+  const foot = `<tfoot><tr><td class="n">Skaters in</td>${D.weeks.map((w,i)=>`<td class="${i===wkIdx?"cur":""}">${counts(i).sk}</td>`).join("")}</tr>
+    <tr><td class="n">Goalies in</td>${D.weeks.map((w,i)=>`<td class="${i===wkIdx?"cur":""}">${counts(i).g}</td>`).join("")}</tr></tfoot>`;
+  $("grid").innerHTML = head + `<tbody><tr class="sec"><td colspan="${D.weeks.length+1}">Skaters (${sk.length})</td></tr>${sk.map(row).join("")}<tr class="sec"><td colspan="${D.weeks.length+1}">Goalies (${gl.length})</td></tr>${gl.map(row).join("")}</tbody>` + foot;
+}
+$("grid").addEventListener("click", async e=>{
+  const b=e.target.closest(".cell"); if(!b) return;
+  const p=D.players.find(x=>x.contactRow===+b.dataset.r), i=+b.dataset.i, prev=p.avail[i];
+  const nv = prev==="In"?"Out":prev==="Out"?"":"In";
+  p.avail[i]=nv; drawAvail();
+  try{ await post({action:"adminSetAvail",contactRow:p.contactRow,week:D.weeks[i].num,value:nv}); }
+  catch(err){ p.avail[i]=prev; drawAvail(); banner("Didn't save: "+esc(err.message),"err"); }
+});
+
+/* ---------- Team builder ---------- */
+function pairHistory(){
+  const h={};
+  (D.teams||[]).filter(t=>t.week!==week().num).forEach(t=>t.teams.forEach(tm=>{
+    const all=[tm.goalie,...tm.players].filter(Boolean);
+    for(let a=0;a<all.length;a++)for(let b=a+1;b<all.length;b++){const k=[all[a],all[b]].sort().join("|");h[k]=(h[k]||0)+1;}
+  }));
+  return h;
+}
+function build(){
+  const i=wkIdx, P=D.players;
+  const sk=P.filter(p=>!p.goalie&&p.avail[i]==="In"), gl=P.filter(p=>p.goalie&&p.avail[i]==="In");
+  const n=Math.max(2,Math.min(4,Math.floor(sk.length/5)));
+  const hist=pairHistory();
+  const yrs=[...new Set(sk.map(p=>p.birth).filter(Boolean))];
+  const cost=teams=>{
+    const sums=teams.map(t=>t.reduce((a,p)=>a+p.skill,0)), mean=sums.reduce((a,b)=>a+b,0)/n;
+    let c=sums.reduce((a,s)=>a+(s-mean)**2,0)*4;
+    const sizes=teams.map(t=>t.length); c+=(Math.max(...sizes)-Math.min(...sizes))*20;
+    yrs.forEach(y=>{const cs=teams.map(t=>t.filter(p=>p.birth===y).length);c+=(Math.max(...cs)-Math.min(...cs))*2;});
+    teams.forEach(t=>{for(let a=0;a<t.length;a++)for(let b=a+1;b<t.length;b++)c+=(hist[[nm(t[a]),nm(t[b])].sort().join("|")]||0)*1.5;});
+    return c;
+  };
+  let best=null,bestC=Infinity;
+  for(let run=0;run<12;run++){
+    const order=[...sk].sort((a,b)=>b.skill-a.skill||Math.random()-.5);
+    const teams=Array.from({length:n},()=>[]);
+    order.forEach((p,k)=>{const r=Math.floor(k/n),pos=k%n;teams[r%2?n-1-pos:pos].push(p);});
+    let c=cost(teams);
+    for(let it=0;it<1500;it++){
+      const a=Math.floor(Math.random()*n),b=Math.floor(Math.random()*n); if(a===b||!teams[a].length||!teams[b].length) continue;
+      const x=Math.floor(Math.random()*teams[a].length),y=Math.floor(Math.random()*teams[b].length);
+      [teams[a][x],teams[b][y]]=[teams[b][y],teams[a][x]];
+      const c2=cost(teams); if(c2<=c) c=c2; else [teams[a][x],teams[b][y]]=[teams[b][y],teams[a][x]];
+    }
+    if(c<bestC){bestC=c;best=teams.map(t=>[...t]);}
+  }
+  const gs=[...gl].sort(()=>Math.random()-.5);
+  const names=[...D.teamNames];
+  draft={week:week().num,teams:best.map((t,k)=>({name:names[k]||("Team "+(k+1)),goalie:gs[k]?nm(gs[k]):"",players:t.sort((a,b)=>a.last.localeCompare(b.last)).map(nm)}))};
+  gs.slice(n).forEach(g=>{ // extra goalies skate
+    const t=draft.teams.reduce((a,b)=>a.players.length<=b.players.length?a:b); t.players.push(nm(g)+" (G2)");
+  });
+  draft.games=games(draft.teams);
+}
+function games(teams){
+  const S=D.slots, n=teams.length, nm_=k=>teams[k].name;
+  let pairs;
+  if(n===4) pairs=[[0,3],[1,2],[0,2],[3,1],[3,2],[0,1]];
+  else if(n===3) pairs=[[0,1],[2,0],[1,2],[0,1],[2,0],[1,2]];
+  else pairs=[[0,1],[0,1],[0,1],[0,1],[0,1],[0,1]];
+  const out=pairs.map((p,k)=>({time:S[k],label:`${nm_(p[0])} (white) vs ${nm_(p[1])} (dark)`}));
+  if(n>=3){ out.push({time:S[6],label:`${n===4?"3rd vs 4th":"2nd vs 3rd"} (higher seed white)`}); out.push({time:S[7],label:"1st vs 2nd (higher seed white)"}); }
+  else { out.push({time:S[6],label:`${nm_(0)} vs ${nm_(1)}`}); out.push({time:S[7],label:`${nm_(0)} vs ${nm_(1)} (final, shootout if tied)`}); }
+  return out;
+}
+function drawTeams(){
+  const w=week(), saved=(D.teams||[]).find(t=>t.week===w.num);
+  if(!draft||draft.week!==w.num) draft = saved ? JSON.parse(JSON.stringify(saved)) : null;
+  const c=counts(wkIdx);
+  $("tNote").innerHTML = c.sk<10 ? `<div class="msg err">Only ${c.sk} skaters are in for Week ${w.num}. You need at least 10 for two teams.</div>` :
+    c.none ? `<div class="msg">${c.none} players haven't answered for Week ${w.num} yet. You can build now and rebuild later.</div>` : "";
+  $("tStats").textContent = `${c.sk} skaters · ${c.g} goalies in · ${fmt(w.date,{weekday:"short",month:"short",day:"numeric"})}` + (saved?" · posted "+new Date(saved.savedAt).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"");
+  $("shuffleBtn").disabled = !draft; $("saveBtn").disabled = !draft;
+  if(!draft){ $("tTeams").innerHTML=""; $("tGames").innerHTML=""; $("gHead").hidden=true; return; }
+  const byName={}; D.players.forEach(p=>byName[nm(p)]=p);
+  const opts=k=>draft.teams.map((t,j)=>`<option value="${j}" ${j===k?"selected":""}>${esc(t.name)}</option>`).join("");
+  $("tTeams").innerHTML = draft.teams.map((t,k)=>{
+    const sum=t.players.reduce((a,n)=>a+((byName[n]||{}).skill||3),0);
+    return `<div class="tt"><h3><input class="nm" data-k="${k}" value="${esc(t.name)}" aria-label="Team name"><small>${t.players.length} · skill ${sum}</small></h3><ul>
+    <li class="g"><span>${esc(t.goalie?t.goalie+" (G)":"Goalie rotation")}</span></li>
+    ${t.players.map((p,j)=>{const pl=byName[p]||{};return `<li><span>${esc(p)} <small>${esc(pl.birth||"")}${pl.skill?" · "+pl.skill:""}</small></span><select data-k="${k}" data-j="${j}" aria-label="Move ${esc(p)}">${opts(k)}</select></li>`}).join("")}</ul></div>`;
+  }).join("");
+  $("gHead").hidden=false;
+  $("tGames").innerHTML = draft.games.map(g=>`<div class="tg"><b>${esc(g.time)}</b><span>${esc(g.label)}</span></div>`).join("");
+}
+$("tTeams").addEventListener("change",e=>{
+  const s=e.target; if(s.tagName!=="SELECT") return;
+  const from=draft.teams[+s.dataset.k], to=draft.teams[+s.value], [p]=from.players.splice(+s.dataset.j,1);
+  to.players.push(p); draft.games=games(draft.teams); drawTeams();
+});
+$("tTeams").addEventListener("input",e=>{
+  if(!e.target.classList.contains("nm")) return;
+  draft.teams[+e.target.dataset.k].name=e.target.value; draft.games=games(draft.teams);
+  $("tGames").innerHTML = draft.games.map(g=>`<div class="tg"><b>${esc(g.time)}</b><span>${esc(g.label)}</span></div>`).join("");
+});
+$("buildBtn").onclick=()=>{ if(counts(wkIdx).sk<2){banner("Not enough skaters marked In for this week.","err");return;} build(); drawTeams(); };
+$("shuffleBtn").onclick=()=>{ build(); drawTeams(); };
+$("saveBtn").onclick=async()=>{
+  $("saveBtn").disabled=true; $("saveBtn").textContent="Saving…";
+  try{
+    const r=await post({action:"saveTeams",week:draft.week,teams:draft.teams,games:draft.games});
+    const w=week(); const rec={...draft,date:w.date,savedAt:new Date().toISOString()};
+    D.teams=(D.teams||[]).filter(t=>t.week!==draft.week).concat(rec);
+    banner(`Saved. Families see the teams on their link, and the sheet has a new “${esc(r.tab)}” tab.`,"ok");
+  }catch(err){ banner("Didn't save: "+esc(err.message),"err"); }
+  $("saveBtn").textContent="Save & post to families"; drawTeams();
+};
+
+/* ---------- Roster ---------- */
+function drawRoster(){
+  const q=($("q").value||"").toLowerCase();
+  const rows=D.players.filter(p=>!q||JSON.stringify(p).toLowerCase().includes(q));
+  $("rStats").textContent=`${D.players.filter(p=>!p.goalie).length} skaters · ${D.players.filter(p=>p.goalie).length} goalies`;
+  $("ros").innerHTML=`<thead><tr><th>Player</th><th>Born</th><th>Skill</th><th>Dad</th><th>Mom</th><th>Notes</th><th>Personal link</th></tr></thead><tbody>${rows.map(p=>`<tr>
+    <td><b>${esc(nm(p))}</b>${p.goalie?'<span class="tagg">G</span>':""}</td>
+    <td>${esc(p.birth)}</td>
+    <td><select data-r="${p.contactRow}" aria-label="Skill for ${esc(nm(p))}">${[1,2,3,4,5].map(s=>`<option ${s===p.skill?"selected":""}>${s}</option>`).join("")}</select></td>
+    <td>${esc(p.dadEmail)}<br>${esc(p.dadPhone)}</td>
+    <td>${esc(p.momEmail)}<br>${esc(p.momPhone)}</td>
+    <td>${esc(p.notes)}</td>
+    <td>${p.code?`<button class="btn mini" data-copy="${esc(D.siteUrl+"?p="+p.code)}">Copy link</button>`:"Run setup"}</td></tr>`).join("")}</tbody>`;
+}
+$("q").addEventListener("input",drawRoster);
+$("ros").addEventListener("change",async e=>{
+  const s=e.target; if(s.tagName!=="SELECT") return;
+  const p=D.players.find(x=>x.contactRow===+s.dataset.r), prev=p.skill; p.skill=+s.value;
+  try{ await post({action:"setSkill",contactRow:p.contactRow,skill:p.skill}); }catch(err){ p.skill=prev; drawRoster(); banner("Didn't save: "+esc(err.message),"err"); }
+});
+$("ros").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-copy]"); if(!b) return;
+  try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent="Copied"; }catch(err){ b.textContent=b.dataset.copy; }
+});
+
+/* ---------- Reminders ---------- */
+function drawRemind(){
+  const w=week(), miss=D.players.filter(p=>!p.avail[wkIdx]);
+  $("remHead").textContent=`Week ${w.num} (${fmt(w.date,{weekday:"short",month:"short",day:"numeric"})}): ${miss.length} haven't answered`;
+  $("remList").innerHTML=miss.map(p=>`<li>${esc(nm(p))}${p.dadEmail||p.momEmail?"":" — <b>no email on file</b>"}</li>`).join("")||"<li>Everyone has answered.</li>";
+  $("remBtn").disabled=!miss.length;
+  $("remRule").textContent=`Automatic reminders start ${D.remindDaysAhead} days before each game night, so families aren't emailed all winter.`;
+}
+$("remBtn").onclick=async()=>{
+  $("remBtn").disabled=true; $("remOut").innerHTML="Sending…";
+  try{ const r=await post({action:"remind",week:week().num});
+    $("remOut").innerHTML=`<div class="msg ok">${esc(r.message)}${r.noEmail&&r.noEmail.length?" No email for: "+esc(r.noEmail.join(", ")):""}</div>`; }
+  catch(err){ $("remOut").innerHTML=`<div class="msg err">${esc(err.message)}</div>`; }
+  $("remBtn").disabled=false;
+};
+
+/* ---------- Wiring ---------- */
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-t]"); if(b) show(b.dataset.t);});
+$("wkSel").addEventListener("change",e=>{wkIdx=+e.target.value; show(tab);});
+$("login").addEventListener("submit",e=>{e.preventDefault(); PIN=$("pin").value.trim(); if(PIN) load();});
+if(!API){ banner("The site isn't connected to the sheet yet. Paste the Apps Script web app URL into config.js.","err"); }
+else if(PIN) load();
+}
+</script>
+</body>
+</html>

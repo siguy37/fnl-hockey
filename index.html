@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FNL Roller Hockey</title>
+<meta name="description" content="Friday Night roller hockey league: 2027 schedule, sign-up and weekly availability.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#0b2a5b;--ink:#13213a;--sub:#5a6578;--ice:#f3f7fc;--line:#dbe3ee;--red:#d7263d;--in:#1c8a4a;--inbg:#e7f6ed;--out:#b3261e;--outbg:#fdecea;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ice);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",Impact,sans-serif;line-height:1.05;margin:0;letter-spacing:.01em}
+a{color:var(--navy)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:16px Inter,system-ui,sans-serif}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{position:relative;z-index:1;padding-top:28px;padding-bottom:30px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(40px,7vw,64px)}
+.hero h1 span{color:#ff5a6e}
+.hero p{margin:10px 0 0;color:#cfdaf0;max-width:520px}
+.next{background:#fff;color:var(--ink);border-radius:14px;padding:18px 20px;border-bottom:6px solid var(--red)}
+.next small{display:block;color:var(--sub);font-weight:600}
+.next b{display:block;font:800 34px/1.05 "Saira Condensed",sans-serif;margin:4px 0}
+.cta{display:inline-block;margin-top:14px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px;min-height:44px}
+.rink{position:absolute;inset:auto -60px -120px auto;width:520px;opacity:.18}
+@media(max-width:720px){.hero .wrap{grid-template-columns:1fr}}
+</style>
+<header class="hero">
+  <svg class="rink" viewBox="0 0 400 200" aria-hidden="true"><rect x="4" y="4" width="392" height="192" rx="90" fill="none" stroke="#fff" stroke-width="6"/><line x1="200" y1="4" x2="200" y2="196" stroke="#ff5a6e" stroke-width="6"/><circle cx="200" cy="100" r="34" fill="none" stroke="#fff" stroke-width="5"/><line x1="130" y1="4" x2="130" y2="196" stroke="#6fa3ff" stroke-width="5"/><line x1="270" y1="4" x2="270" y2="196" stroke="#6fa3ff" stroke-width="5"/><circle cx="90" cy="60" r="18" fill="none" stroke="#ff5a6e" stroke-width="4"/><circle cx="90" cy="140" r="18" fill="none" stroke="#ff5a6e" stroke-width="4"/><circle cx="310" cy="60" r="18" fill="none" stroke="#ff5a6e" stroke-width="4"/><circle cx="310" cy="140" r="18" fill="none" stroke="#ff5a6e" stroke-width="4"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>FNL <span>Roller Hockey</span></h1>
+      <p id="tag">Friday nights, 6–9 pm. New 4-on-4 teams every week, mixed up evenly. Play as little or as much as you like.</p>
+      <a class="cta" id="ctaBtn" href="#signup">Sign up a player</a>
+    </div>
+    <div class="next" id="nextCard"><small>Next game night</small><b id="nextDate">—</b><span id="nextSub"></span></div>
+  </div>
+</header>
+
+<style>
+main{padding:26px 0 60px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:22px}
+.panel h2{font-size:32px;margin-bottom:6px}
+.lead{color:var(--sub);margin:0 0 14px}
+.msg{padding:12px 14px;border-radius:10px;background:#fff7e0;border:1px solid #f2d27a;margin-bottom:16px}
+.msg.err{background:var(--outbg);border-color:#f0b4ae}
+.msg.ok{background:var(--inbg);border-color:#a9dcbd}
+</style>
+<main class="wrap">
+  <div id="banner"></div>
+
+  <!-- Player view -->
+  <style>
+  .weeks{display:grid;gap:8px}
+  .wk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .wk.past{opacity:.55}
+  .wk .d b{display:block;font:800 22px/1.1 "Saira Condensed",sans-serif}
+  .wk .d span{color:var(--sub);font-size:14px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:#fff;min-width:72px;min-height:46px;font-weight:700;color:var(--sub)}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button[aria-pressed=true].in{background:var(--in);color:#fff}
+  .seg button[aria-pressed=true].out{background:var(--out);color:#fff}
+  .wk.saving{outline:2px dashed var(--line)}
+  .count{font-weight:700;color:var(--navy)}
+  </style>
+  <section class="panel" id="playerView" hidden>
+    <h2 id="pvTitle">Your availability</h2>
+    <p class="lead">Tap <b>In</b> or <b>Out</b> for each Friday. It saves right away. <span class="count" id="pvCount"></span></p>
+    <div class="weeks" id="pvWeeks"></div>
+  </section>
+
+  <style>
+  .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+  .team{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .team h3{background:var(--navy);color:#fff;font-size:22px;padding:8px 12px}
+  .team ul{list-style:none;margin:0;padding:8px 12px}
+  .team li{padding:3px 0;border-bottom:1px solid #eef2f7}
+  .team li.g{font-weight:700}
+  .team li.me{background:#fff2b3}
+  .games{display:grid;gap:6px;margin-top:14px}
+  .game{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:10px}
+  .game b{font-variant-numeric:tabular-nums}
+  </style>
+  <section class="panel" id="teamsView" hidden>
+    <h2 id="tvTitle">This week's teams</h2>
+    <p class="lead" id="tvSub"></p>
+    <div class="teams" id="tvTeams"></div>
+    <div class="games" id="tvGames"></div>
+  </section>
+
+  <!-- Schedule -->
+  <style>
+  .sched{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+  .night{background:#fff;border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:10px;padding:10px 12px}
+  .night small{color:var(--sub);font-weight:600}
+  .night b{display:block;font:800 22px/1.1 "Saira Condensed",sans-serif}
+  .night.off{border-left-color:#c3ccd9;background:#f6f8fb;color:var(--sub)}
+  .night.next{border-left-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+  .night.past{opacity:.5}
+  .notes{columns:2 280px;column-gap:28px;margin:16px 0 0;padding-left:18px}
+  .notes li{break-inside:avoid;margin-bottom:4px}
+  </style>
+  <section class="panel" id="schedule">
+    <h2>2027 schedule</h2>
+    <p class="lead">Every game night is a Friday, 6–9 pm. Grey weeks are off.</p>
+    <div class="sched" id="sched"></div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <!-- Sign-up -->
+  <style>
+  form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  label{display:grid;gap:4px;font-weight:600;font-size:14px}
+  label span{font-weight:400;color:var(--sub)}
+  input,select,textarea{border:1px solid #c7d2e1;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink);min-height:46px;width:100%}
+  .full{grid-column:1/-1}
+  .send{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:13px 20px;font-weight:700;min-height:48px;justify-self:start}
+  .send:disabled{opacity:.6}
+  @media(max-width:600px){form{grid-template-columns:1fr}}
+  </style>
+  <section class="panel" id="signup">
+    <h2>Sign up a player</h2>
+    <p class="lead">One form per player. You'll get a personal link by email to mark which Fridays they can make.</p>
+    <div id="suMsg"></div>
+    <form id="suForm" novalidate>
+      <label>Player first name<input name="first" required autocomplete="off"></label>
+      <label>Player last name<input name="last" required autocomplete="off"></label>
+      <label>Position<select name="position"><option>Player</option><option>Goalie</option></select></label>
+      <label>Birth year<input name="birth" inputmode="numeric" maxlength="4" placeholder="2015"></label>
+      <label>Dad email<input name="dadEmail" type="email" autocomplete="email"></label>
+      <label>Mom email<input name="momEmail" type="email"></label>
+      <label>Dad cell<input name="dadPhone" type="tel"></label>
+      <label>Mom cell<input name="momPhone" type="tel"></label>
+      <label class="full">Anything we should know? <span>Dates you already know you'll miss, other teams, etc.</span><textarea name="notes" rows="2"></textarea></label>
+      <button class="send full" id="suBtn" type="submit">Sign up</button>
+    </form>
+  </section>
+
+  <p style="color:var(--sub);font-size:14px;text-align:center">Questions? Text Simon. · <a href="admin.html">Organizer login</a></p>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const API = window.FNL_API || "";
+// Fallback copy of the 2027 Schedule tab, used until the sheet connection is live.
+const FALLBACK = {nights:[
+ ["1","2027-04-02"],["2","2027-04-09"],["3","2027-04-16"],["OFF","2027-04-23"],["4","2027-04-30"],["5","2027-05-07"],
+ ["6","2027-05-14"],["7","2027-05-21"],["8","2027-05-28"],["OFF","2027-06-04"],["9","2027-06-11"],["10","2027-06-18"],
+ ["11","2027-06-25"],["OFF","2027-07-02"],["12","2027-07-09"],["13","2027-07-16"],["14","2027-07-23"],["OFF","2027-07-30"]
+].map(([w,d])=>({num:w==="OFF"?null:+w,off:w==="OFF",date:d,time:w==="OFF"?"OFF":"6-9pm"})),
+notes:["15 min running clock with 1 ref","4 vs 4, 5 skaters per team min (8 max)","New teams every week, players mixed up evenly","2 points for a win, 1 point for a tie","Final two games go to a shootout if tied","Penalty shot for a penalty","Punches or unsportsmanlike play: out for the night","Goal differential is the tie breaker","Play as little or as much as you like"]};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pd = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const today = (()=>{const t=new Date();t.setHours(0,0,0,0);return t;})();
+const fmt = (s,o) => pd(s).toLocaleDateString("en-US",o||{month:"short",day:"numeric"});
+const code = new URLSearchParams(location.search).get("p");
+
+async function get(params){
+  const r = await fetch(API+"?"+new URLSearchParams(params));
+  return r.json();
+}
+async function post(body){
+  const r = await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
+  return r.json();
+}
+function banner(t,cls){ $("banner").innerHTML = t ? `<div class="msg ${cls||""}">${t}</div>` : ""; }
+
+function renderSchedule(nights, notes){
+  const next = nights.find(n=>!n.off && pd(n.date)>=today);
+  $("sched").innerHTML = nights.map(n=>{
+    const past = pd(n.date) < today, isNext = next && n===next;
+    return `<div class="night ${n.off?"off":""} ${past?"past":""} ${isNext?"next":""}"><small>${n.off?"Off week":"Week "+esc(n.num)}</small><b>${esc(fmt(n.date,{weekday:"short",month:"short",day:"numeric"}))}</b>${n.off?"No games":"6–9 pm"}</div>`;
+  }).join("");
+  $("notes").innerHTML = (notes||[]).filter(t=>!/^rules:?$/i.test(t)).map(t=>`<li>${esc(t)}</li>`).join("");
+  if (next){
+    $("nextDate").textContent = fmt(next.date,{weekday:"long",month:"long",day:"numeric"});
+    const days = Math.round((pd(next.date)-today)/864e5);
+    $("nextSub").textContent = `Week ${next.num} · 6–9 pm · ${days===0?"tonight":days===1?"tomorrow":days+" days away"}`;
+  } else { $("nextDate").textContent = "Season's over"; $("nextSub").textContent = "See you next year"; }
+}
+
+function renderPlayer(d){
+  const name = d.player.first;
+  $("pvTitle").textContent = `${name}'s Fridays`;
+  document.title = `${name} · FNL Roller Hockey`;
+  $("playerView").hidden = false;
+  $("signup").hidden = true;
+  $("ctaBtn").textContent = `Set ${name}'s availability`;
+  $("ctaBtn").href = "#playerView";
+  const draw = () => {
+    $("pvWeeks").innerHTML = d.weeks.map((w,i)=>{
+      const v = d.avail[i]||"", past = pd(w.date) < today;
+      return `<div class="wk ${past?"past":""}" id="w${w.num}"><div class="d"><b>${esc(fmt(w.date,{weekday:"short",month:"short",day:"numeric"}))}</b><span>Week ${esc(w.num)}${v?"":" · not set yet"}</span></div>
+        <div class="seg" role="group" aria-label="Week ${esc(w.num)}">
+          <button type="button" class="in" data-w="${w.num}" data-i="${i}" data-v="In" aria-pressed="${v==="In"}" ${past?"disabled":""}>In</button>
+          <button type="button" class="out" data-w="${w.num}" data-i="${i}" data-v="Out" aria-pressed="${v==="Out"}" ${past?"disabled":""}>Out</button>
+        </div></div>`;
+    }).join("");
+    const open = d.weeks.filter((w,i)=>!d.avail[i] && pd(w.date)>=today).length;
+    $("pvCount").textContent = open ? `${open} week${open===1?"":"s"} still to fill in.` : "All set — thank you!";
+  };
+  draw();
+  $("pvWeeks").addEventListener("click", async e=>{
+    const b = e.target.closest("button[data-w]"); if(!b) return;
+    const i = +b.dataset.i, prev = d.avail[i];
+    const val = prev === b.dataset.v ? "" : b.dataset.v;
+    d.avail[i] = val; draw();
+    const row = $("w"+b.dataset.w); row && row.classList.add("saving");
+    try{
+      const r = await post({action:"setAvail",code,week:+b.dataset.w,value:val});
+      if (r.error) throw new Error(r.error);
+      banner("");
+    }catch(err){ d.avail[i]=prev; draw(); banner("Couldn't save that. Check your connection and tap again.","err"); }
+  });
+
+  // Teams: the next posted week that hasn't happened yet
+  const t = (d.teams||[]).filter(x=>pd(x.date)>=today).sort((a,b)=>a.week-b.week)[0];
+  if (t){
+    const me = (d.player.first+" "+d.player.last).trim().toLowerCase();
+    $("teamsView").hidden = false;
+    $("tvTitle").textContent = `Week ${t.week} teams`;
+    $("tvSub").textContent = fmt(t.date,{weekday:"long",month:"long",day:"numeric"})+" · 6–9 pm";
+    $("tvTeams").innerHTML = t.teams.map(tm=>`<div class="team"><h3>${esc(tm.name)}</h3><ul>
+      <li class="g ${String(tm.goalie||"").toLowerCase()===me?"me":""}">${esc(tm.goalie?tm.goalie+" (G)":"Goalie rotation")}</li>
+      ${tm.players.map(p=>`<li class="${p.toLowerCase()===me?"me":""}">${esc(p)}</li>`).join("")}</ul></div>`).join("");
+    $("tvGames").innerHTML = (t.games||[]).map(g=>`<div class="game"><b>${esc(g.time)}</b><span>${esc(g.label)}</span></div>`).join("");
+  }
+}
+
+$("suForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  const msg = t => $("suMsg").innerHTML = `<div class="msg err">${esc(t)}</div>`;
+  if (!f.first.trim() || !f.last.trim()) return msg("Please enter the player's first and last name.");
+  if (!f.dadEmail.trim() && !f.momEmail.trim()) return msg("Please enter at least one parent email so we can send the availability link.");
+  if (!API) return msg("Sign-up isn't open yet. Please check back soon.");
+  $("suBtn").disabled = true; $("suBtn").textContent = "Signing up…";
+  try{
+    const r = await post({action:"signup",...f});
+    if (r.error) throw new Error(r.error);
+    location.href = "?p="+encodeURIComponent(r.code)+"#playerView";
+  }catch(err){ msg(err.message||"Something went wrong. Please try again."); $("suBtn").disabled=false; $("suBtn").textContent="Sign up"; }
+});
+
+(async()=>{
+  renderSchedule(FALLBACK.nights, FALLBACK.notes);
+  if (!API){ if (code) banner("The site is still being connected. Your link will work soon."); return; }
+  try{
+    if (code){
+      const d = await get({action:"player",code});
+      if (d.error){ banner(esc(d.error),"err"); return; }
+      renderSchedule(d.nights, d.notes); renderPlayer(d);
+    } else {
+      const d = await get({action:"public"});
+      if (!d.error) renderSchedule(d.nights, d.notes);
+    }
+  }catch(err){ banner("Couldn't reach the league sheet right now. Showing the saved schedule.","err"); }
+})();
+}
+</script>
+</body>
+</html>
