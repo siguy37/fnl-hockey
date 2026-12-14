@@ -203,11 +203,11 @@ function cleanNotes(notes){
   const out = [];
   (notes||[]).forEach(t=>{
     if (/^rules:?$/i.test(t) || /cost per night|total for \d+ weeks/i.test(t)) return;
-    if (/cost per player/i.test(t)) t = "Approximate cost per player: $160";
+    if (/cost per player/i.test(t)) t = "Approximate cost per player: $150";
     t = t.replace(/unsportsmen like/i,"unsportsmanlike").replace(/\s{2,}/g," ").replace(/\(\s*8 max\s*\)/i,"(8 max)");
     out.push(t.charAt(0).toUpperCase()+t.slice(1));
   });
-  if (!out.some(t=>/cost per player/i.test(t))) out.unshift("Approximate cost per player: $160");
+  if (!out.some(t=>/cost per player/i.test(t))) out.unshift("Approximate cost per player: $150");
   out.splice(1,0,"Small round-robin tournament style each night");
   return out;
 }
